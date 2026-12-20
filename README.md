@@ -217,12 +217,4 @@ The index is loaded from `VECTOR_STORE_PATH` in `config.py` (default: `data/fais
 - The app depends on external Gemini services for embeddings and answer generation.
 - The FAISS index and uploaded-file workflow are local-filesystem based, not a shared database-backed service.
 - Retrieval and generated answers can be incomplete or incorrect. Check the cited source documents for important decisions and research claims.
-- The repository currently provides a Streamlit app (`streamlit run app.py`). This README does not claim that a separate Vercel deployment entry point is included.
 
-## Contributing
-
-Bug reports and improvements are welcome. When reporting an issue, include the Python version, operating system, steps to reproduce, and the relevant error message. Never include API keys, private documents, or other secrets in an issue.
-
-## License
-
-No license file was visible in the repository when this README was prepared. Unless a license is added, do not assume the project is available for reuse, modification, or redistribution under an open-source license.
