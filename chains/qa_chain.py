@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain.schema import HumanMessage, SystemMessage, AIMessage
+from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 
 import config
 from memory.chat_memory import ChatMemory
@@ -51,4 +51,4 @@ def answer_question(query: str, docs: list, memory: ChatMemory) -> str:
     )
 
     response = llm.invoke(messages)
-    return response.content
+    return response.text

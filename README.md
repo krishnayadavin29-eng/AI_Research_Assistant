@@ -53,11 +53,11 @@ The main orchestration is implemented in `pipeline.py` as `ResearchPipeline`.
 
 ## Requirements
 
-- Python 3.10 or newer is recommended.
-- A Google Gemini API key with access to the configured model and embedding service.
+- Python 3.11 or newer is required (tested with Python 3.12).
+- A Google Gemini API key with access to the configured model and embedding service (access and quotas depend on your Google project).
 - Internet access for Gemini API calls and for the first download of the sentence-transformers reranker model.
 
-Python dependencies are listed in [`requirements.txt`](requirements.txt), including Streamlit, LangChain integrations, FAISS, sentence-transformers, PDF loading, and dotenv support.
+Python dependencies are listed in [`requirements.txt`](requirements.txt), including Streamlit, LangChain integrations, FAISS, sentence-transformers, PDF loading, and dotenv support. Direct dependencies are pinned to tested versions. For a CPU-only Linux installation, consider installing the appropriate [PyTorch CPU wheel](https://pytorch.org/get-started/locally/) before the requirements to avoid unnecessary CUDA downloads.
 
 ## Setup
 
@@ -128,7 +128,13 @@ Streamlit will print a local URL (typically `http://localhost:8501`) and may als
 6. Select **Summarise All Documents** to request a corpus summary.
 7. Select **Clear Chat History** to reset the conversation for the current session.
 
-The **Use Existing Index** tab attempts to load an index from the configured local index path. It is useful when that index exists on the same persistent filesystem; a fresh machine or ephemeral deployment will not automatically have the index.
+The **Use Existing Index** tab loads an index built by the currently configured embedding model on the same filesystem. A fresh machine or ephemeral deployment will not automatically have the index.
+
+### Upgrading an existing installation
+
+The original Gemini 2.0 Flash and embedding-001 endpoints have been retired. This version defaults to supported generation and text embedding models. Install the updated dependencies in a fresh virtual environment.
+
+Existing indexes in `data/faiss_index` are preserved but are not reused with a different embedding model: vectors from different models are incompatible even if their dimensions match. Re-upload your original documents and select **Index Uploaded Files**. A new, model-specific index directory will be created alongside the old one. Keep the old files as a backup. Uploads are temporary, so retain your original documents separately. Only load indexes that you created locally and trust (FAISS's local metadata uses pickle).
 
 ## Project structure
 
@@ -143,7 +149,7 @@ The **Use Existing Index** tab attempts to load an index from the configured loc
 │   └── summary_chain.py         # Document collection summaries
 ├── data/
 │   ├── papers/                  # Default location for local source documents
-│   └── faiss_index/             # Default location for persisted FAISS index
+│   └── faiss_index-*/           # Model-specific persisted FAISS indexes
 ├── loaders/
 │   └── document_loader.py       # PDF, TXT, and Markdown loading
 ├── memory/
@@ -167,10 +173,10 @@ Default settings are in `config.py`:
 
 | Setting | Default | Purpose |
 |---|---:|---|
-| `LLM_MODEL` | `gemini-2.0-flash` | Gemini chat model used for answers and related LLM tasks |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` | Gemini chat model used for answers and related LLM tasks |
 | `LLM_TEMPERATURE` | `0.2` | Generation temperature |
 | `LLM_MAX_TOKENS` | `2048` | Maximum output tokens |
-| `EMBEDDING_MODEL` | `models/embedding-001` | Gemini embedding model |
+| `EMBEDDING_MODEL` | `gemini-embedding-001` | Gemini embedding model |
 | `CHUNK_SIZE` | `800` | Text chunk size in characters |
 | `CHUNK_OVERLAP` | `150` | Overlap between adjacent chunks |
 | `TOP_K_VECTOR` | `6` | Vector results requested per search |
@@ -178,15 +184,15 @@ Default settings are in `config.py`:
 | `TOP_K_FINAL` | `4` | Number of passages retained after reranking |
 | `HYBRID_ALPHA` | `0.5` | Balance between vector and BM25 retrieval |
 | `DATA_DIR` | `data/papers` | Default local document directory |
-| `VECTOR_STORE_PATH` | `data/faiss_index` | Local FAISS persistence directory |
+| `VECTOR_STORE_PATH` | `data/faiss_index-<model>-<hash>` | Model-specific FAISS persistence directory |
 
-These are Python constants in `config.py`; edit them there to change the current configuration.
+Set `GEMINI_LLM_MODEL` and/or `GEMINI_EMBEDDING_MODEL` in your environment or local `.env` to override the default model IDs. Model availability changes; check the [Gemini models documentation](https://ai.google.dev/gemini-api/docs/models) for your project. Other settings are Python constants in `config.py`. Changing the embedding model requires re-indexing.
 
 ## Data and privacy
 
 - Documents are processed by the application and their text is sent to the configured Gemini services when embeddings or answers are requested. Do not upload sensitive or restricted material unless you are authorized and the provider's data terms meet your requirements.
-- The FAISS index is saved under `data/faiss_index` by default. Keep generated indexes and source documents out of public repositories unless you intend to publish them.
-- Conversation memory is maintained by the app's in-memory session state; it is not a permanent chat-history database.
+- The FAISS index is saved in a model-specific `data/faiss_index-*` directory. Keep generated indexes and source documents out of public repositories unless you intend to publish them.
+- Conversation memory is maintained by the app's in-memory session state; it is not a permanent chat-history database. This app is intended for single-user local use: credentials and local index storage are not isolated between users on a shared server.
 - Local files and indexes are not automatically durable on platforms with ephemeral filesystems. For a hosted multi-user or production deployment, use suitable persistent storage and review access controls, retention, and API-key management.
 
 ## Troubleshooting
@@ -209,7 +215,7 @@ The cross-encoder model may need to download the first time `sentence-transforme
 
 ### A saved index cannot be found
 
-The index is loaded from `VECTOR_STORE_PATH` in `config.py` (default: `data/faiss_index`). Ensure the index files exist at that path in the current environment. Index files saved on another machine or a temporary deployment may not be available.
+The index is loaded from the model-specific `VECTOR_STORE_PATH` in `config.py`. Both `index.faiss` and `index.pkl` must exist there. If upgrading from an older embedding model, re-index the original documents instead of copying the old index into the new path. Index files saved on another machine or a temporary deployment may not be available.
 
 ## Limitations
 
@@ -218,3 +224,7 @@ The index is loaded from `VECTOR_STORE_PATH` in `config.py` (default: `data/fais
 - The FAISS index and uploaded-file workflow are local-filesystem based, not a shared database-backed service.
 - Retrieval and generated answers can be incomplete or incorrect. Check the cited source documents for important decisions and research claims.
 
+
+## Offline tests
+
+Run `python -m unittest discover -s tests -v` from the repository root. Tests use synthetic documents and mocked Gemini responses; no API key is required.

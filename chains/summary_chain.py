@@ -4,7 +4,8 @@ from __future__ import annotations
 from typing import List
 
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain.schema import HumanMessage, SystemMessage, Document
+from langchain_core.documents import Document
+from langchain_core.messages import HumanMessage, SystemMessage
 
 import config
 
@@ -44,4 +45,4 @@ def summarise_documents(docs: List[Document]) -> str:
     ]
 
     response = llm.invoke(messages)
-    return response.content
+    return response.text

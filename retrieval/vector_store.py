@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from typing import List
 
-from langchain.schema import Document
+from langchain_core.documents import Document
 from langchain_community.vectorstores import FAISS
 
 import config
@@ -32,8 +32,9 @@ def load_vector_store() -> FAISS:
 
 def vector_store_exists() -> bool:
     """Return True if a saved vector store exists on disk."""
-    return os.path.isdir(config.VECTOR_STORE_PATH) and bool(
-        os.listdir(config.VECTOR_STORE_PATH)
+    return all(
+        os.path.isfile(os.path.join(config.VECTOR_STORE_PATH, filename))
+        for filename in ("index.faiss", "index.pkl")
     )
 
 

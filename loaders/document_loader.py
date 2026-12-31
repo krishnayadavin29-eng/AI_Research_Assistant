@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import List
 
 from langchain_community.document_loaders import PyPDFLoader, TextLoader, DirectoryLoader
-from langchain.schema import Document
+from langchain_core.documents import Document
 
 
 SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".md"}
