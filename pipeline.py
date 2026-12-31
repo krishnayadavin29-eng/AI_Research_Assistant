@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from langchain.schema import Document
+from langchain_core.documents import Document
 
 import config
 from loaders.document_loader import load_documents

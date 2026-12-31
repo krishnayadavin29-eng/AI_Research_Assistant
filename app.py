@@ -83,7 +83,7 @@ with st.sidebar:
         "Google API Key",
         value=os.getenv("GOOGLE_API_KEY", ""),
         type="password",
-        help="Get a free key at aistudio.google.com. Used only within this session.",
+        help="Get a key at aistudio.google.com. Run this app locally as a single user.",
     )
     if api_key:
         os.environ["GOOGLE_API_KEY"] = api_key
@@ -125,6 +125,8 @@ with st.sidebar:
     with dir_tab:
         import config as _cfg
         st.caption(f"Index path: `{_cfg.VECTOR_STORE_PATH}`")
+        if os.path.isdir(_cfg.LEGACY_VECTOR_STORE_PATH):
+            st.info("An older index was preserved. Re-upload its original documents to build a compatible index.")
 
         if st.button("🔄 Load Saved Index", use_container_width=True):
             with st.spinner("Loading index…"):
@@ -134,7 +136,7 @@ with st.sidebar:
                     st.session_state.chunk_count = pipeline.chunk_count
                     st.success(f"✅ Loaded {pipeline.chunk_count} chunks from disk")
                 else:
-                    st.error("No saved index found. Please upload documents first.")
+                    st.error("No compatible saved index could be loaded. Please re-upload your original documents to build a new index.")
 
     st.divider()
 
@@ -219,6 +221,7 @@ if send and user_input.strip():
                     "citations": result["citations"],
                 })
             except Exception as exc:
+                st.session_state.messages.pop()
                 st.error(f"Error: {exc}")
-
-        st.rerun()
+            else:
+                st.rerun()
